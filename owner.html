@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#2F5486">
+<title>صفحة المالكة</title>
+<script src="config.js"></script>
+<style>
+:root{color-scheme:light;--bg:#F3F6FB;--ink:#1B2638;--mut:#55627A;--line:#D6DFEC;--navy:#2F5486;--gold:#D9A441;--ok:#1d7a4c;--bad:#b3261e}
+html{background:#F3F6FB}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Sakkal Majalla","Tajawal",system-ui,sans-serif}
+header{background:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-radius:0 0 18px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{margin:0;font-size:24px}
+.wrap{max-width:720px;margin:0 auto;padding:16px 14px 60px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:0 14px;background:var(--navy);color:#fff;font-weight:700;cursor:pointer}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}button.gold{background:var(--gold);color:#1a1405}button.bad{background:#fff;color:var(--bad);border:1px solid var(--bad)}
+button:disabled{opacity:.5}
+input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;font-size:16px}
+label{display:block;font-size:15px;color:var(--mut);margin-top:10px}
+.card{background:#fff;border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(27,38,56,.07)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.b{display:inline-block;font-size:14px;font-weight:700;padding:2px 10px;border-radius:99px}.b.ok{background:#1d7a4c22;color:var(--ok)}.b.no{background:#b3261e1f;color:var(--bad)}.b.w{background:#D9A44133;color:#7a5f00}
+.note{font-size:14px;color:var(--mut)}h2{font-size:22px;margin:6px 0 4px}
+.sc{display:flex;justify-content:space-between;gap:8px;align-items:center}.sc b{font-size:19px}
+.toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:92vw;background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;opacity:0;transition:.25s;pointer-events:none}.toast.on{opacity:1}
+.ltr{direction:ltr;text-align:left;unicode-bidi:plaintext;word-break:break-all;font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><h1>صفحة المالكة</h1><button class="ghost" id="out" style="display:none;min-height:36px">خروج</button></header>
+<main class="wrap" id="v"></main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let PW='',L=[],open=null;
+try{PW=localStorage.getItem('rcown')||''}catch(e){}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),Math.min(8000,2400+String(t).length*55))}
+async function run(fn,...a){if(!window.API_URL||String(API_URL).indexOf('https://')!==0)throw new Error('رابط التطبيق غير مضاف في ملف config.js');
+ let r;try{r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:[PW,...a]})})}catch(e){throw new Error('لا يوجد اتصال بالإنترنت، حاولي مرة أخرى')}
+ let j;try{j=await r.json()}catch(e){throw new Error('حدث خطأ في الاتصال، حاولي مرة أخرى')}
+ if(!j.ok)throw new Error(j.error);return j.data}
+const base=()=>location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+'index.html';
+const link=c=>base()+'?s='+c;
+function msg(o){return `السلام عليكم ورحمة الله وبركاته\nرابط منصة الفهم القرائي لمدرسة ${o.name}:\n${link(o.code)}\n\nرمز الإعداد (يُستخدم مرة واحدة عند أول دخول): ${o.setup}`}
+function loginV(){$('#out').style.display='none';$('#v').innerHTML=`<div class="card"><h2>الدخول</h2><label>كلمة سر المالكة<input id="pw" type="password" autocomplete="current-password"></label><div class="row"><button data-a="login" style="flex:1">دخول</button></div></div>`}
+function stat(o){return !o.active?(o.status!=='فعّالة'?'<span class="b no">موقوفة</span>':'<span class="b no">منتهي الاشتراك</span>'):'<span class="b ok">فعّالة</span>'}
+function listV(){$('#out').style.display='';
+ $('#v').innerHTML=`<div class="card"><h2>إضافة مدرسة</h2><label>اسم المدرسة<input id="an"></label><label>بريد مسؤولة التطبيق (اختياري)<input id="ae" type="email" dir="ltr" inputmode="email"></label><label>تاريخ انتهاء الاشتراك (اختياري)<input id="ax" type="date"></label><div class="row"><button class="gold" data-a="add" style="flex:1">إضافة وإنشاء الرابط</button></div></div>
+ <h2>المدارس (${L.length})</h2>${L.length?L.map(o=>`<div class="card"><div class="sc"><b>${esc(o.name)}</b>${stat(o)}</div>
+ <div class="note">${o.expiry?'ينتهي الاشتراك: '+esc(o.expiry):'بلا تاريخ انتهاء'} · أُضيفت ${esc(String(o.added).slice(0,10))}</div>
+ ${o.setup?`<div class="note">رمز الإعداد (قبل التهيئة): <b>${esc(o.setup)}</b></div>`:''}
+ <div class="row"><button data-a="wa" data-c="${esc(o.code)}">إرسال الرابط بالواتساب</button><button class="ghost" data-a="copy" data-c="${esc(o.code)}">نسخ الرابط</button>
+ <button class="ghost" data-a="more" data-c="${esc(o.code)}">${open===o.code?'إخفاء':'إدارة'}</button></div>
+ ${open===o.code?`<div style="margin-top:8px"><div class="ltr">${esc(link(o.code))}</div>
+ <label>بريد التقارير<input id="e-${esc(o.code)}" type="email" dir="ltr" value="${esc(o.email)}"></label>
+ <label>تاريخ انتهاء الاشتراك<input id="x-${esc(o.code)}" type="date" value="${esc(o.expiry)}"></label>
+ <div class="row"><button data-a="save" data-c="${esc(o.code)}">حفظ البريد والتاريخ</button>
+ ${o.status==='فعّالة'?`<button class="bad" data-a="stop" data-c="${esc(o.code)}">إيقاف المدرسة</button>`:`<button class="gold" data-a="start" data-c="${esc(o.code)}">إعادة التفعيل</button>`}
+ <button class="ghost" data-a="mail" data-c="${esc(o.code)}">إرسال رسالة اختبار للبريد</button></div></div>`:''}</div>`).join(''):'<p class="note">لا توجد مدارس بعد.</p>'}`}
+async function load(){try{L=await run('ownList');listV()}catch(e){toast(e.message);PW='';try{localStorage.removeItem('rcown')}catch(x){}loginV()}}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,c=b.dataset.c,o=L.find(x=>x.code===c);
+ try{switch(a){
+ case'login':PW=$('#pw').value;await load();if(PW)try{localStorage.setItem('rcown',PW)}catch(x){}break;
+ case'add':{b.disabled=true;try{const r=await run('ownAdd',{name:$('#an').value,email:$('#ae').value,expiry:$('#ax').value});L=await run('ownList');open=r.code;listV();toast('أُضيفت المدرسة ✓ أرسلي الرابط من الزر');}finally{b.disabled=false}break}
+ case'wa':window.open('https://wa.me/?text='+encodeURIComponent(msg(o)),'_blank');break;
+ case'copy':try{await navigator.clipboard.writeText(msg(o));toast('تم النسخ')}catch(x){toast('تعذّر النسخ')}break;
+ case'more':open=open===c?null:c;listV();break;
+ case'save':L=await run('ownSet',c,{email:$('#e-'+c).value.trim(),expiry:$('#x-'+c).value});listV();toast('تم الحفظ ✓');break;
+ case'stop':L=await run('ownSet',c,{status:'موقوفة'});listV();toast('أُوقفت المدرسة');break;
+ case'start':L=await run('ownSet',c,{status:'فعّالة'});listV();toast('أُعيد التفعيل ✓');break;
+ case'mail':{const r=await run('ownMail',c);toast('أُرسلت رسالة الاختبار إلى '+r.to)}break;
+ }}catch(x){toast(x.message)}});
+$('#out').onclick=()=>{PW='';try{localStorage.removeItem('rcown')}catch(e){}loginV()};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')document.querySelector('[data-a=login]').click()});
+if(PW)load();else loginV();
+}
+</script>
+</body>
+</html>

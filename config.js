@@ -1,2 +1,4 @@
-/* رابط تطبيق الويب (ينتهي بـ /exec) */
-window.API_URL = 'https://script.google.com/macros/s/AKfycby4uP3La5AcqgFBM7HL0VnT43GJ5AQPhrCiCWOg4Qwdzq_SzGJRrmaDpdiSPnhjUDbPsQ/exec';
+/* ضعي هنا رابط تطبيق الويب (ينتهي بـ /exec) الذي حصلتِ عليه من «نشر» في Apps Script */
+window.API_URL = 'https://script.google.com/macros/s/AKfycbx2xeL_PRmag3B38dPZ1QoTzOViMpyPZGiEWGiO2ANRVunAwPhSLpah_X5wC9VIYJdqIQ/exec';
+/* اسم المنتج الظاهر في الصفحات */
+window.APP_NAME = 'منصة الفهم القرائي';
