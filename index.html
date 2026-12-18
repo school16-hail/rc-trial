@@ -381,8 +381,7 @@ function homeV(){const td=S.L.list.filter(o=>o.date===S.today);
  return h+'</div>'}
 
 /* ---------- نموذج التقرير ---------- */
-function newEd(){const d=S.today;return{date:d,program:'',textType:'',cls:'',period:'',day:dayOf(d),present:'',photos:['',''],busy:[0,0]}}
-function dayOf(s){const n=wd(s);return(S.days||[]).includes(n)?n:''}
+function newEd(){const d=S.today;return{date:d,program:'',textType:'',cls:'',period:'',present:'',photos:['',''],busy:[0,0]}}
 const clsList=v=>String(v||'').split(/،\s*/).filter(Boolean);
 const clsSum=v=>clsList(v).reduce((a,c)=>a+((S.counts||{})[c]||0),0);
 const total=()=>clsSum(S.ed&&S.ed.cls);
@@ -396,7 +395,6 @@ function editV(){const e=S.ed,a=attVals(),C=S.rc==='coord';
  return`<div class="wrap"><div class="card2"><div class="dsm">تاريخ التنفيذ (اليوم)</div><div class="dbig">${esc(hd(e.date))}</div><div class="dsm">${esc(wd(e.date))} — ${esc(gd(e.date))}</div></div>
  <div class="two">${sel('f-program','المجال',S.programs,e.program)}${(S.textTypes||[]).length?sel('f-tt','نوع النص (اختياري)',S.textTypes,e.textType):''}</div>
  <div class="fl">الصف <small>(يمكن اختيار أكثر من فصل)</small></div><div class="chips">${S.classes.map(c=>`<button type="button" class="chip ${clsList(e.cls).includes(c)?'on':''}" data-a="cls" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
- <div class="two">${sel('f-day','اليوم',S.days||[],e.day)}</div>
  <div class="fl">الحصة <small>(يمكن اختيار أكثر من حصة)</small></div><div class="chips">${(S.periods||[]).map(c=>`<button type="button" class="chip ${clsList(e.period).includes(c)?'on':''}" data-a="per" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
  <div class="sbar">بيانات الحضور</div>
  <div class="two"><div class="st"><small>عدد الطالبات</small><b id="a-t">${a.t}</b></div><label class="fl" style="margin-top:0">الحاضرات<input id="f-present" type="number" inputmode="numeric" min="0" value="${esc(e.present)}"></label>
@@ -409,13 +407,13 @@ const BADIMG='الصورة غير مقبولة، يرجى اختيار صورة 
 function shrink(f,max,q,type){return new Promise((res,rej)=>{if(f.type&&!/^image\//.test(f.type))return rej(new Error(BADIMG));const img=new Image(),u=URL.createObjectURL(f);
  img.onload=()=>{try{const k=Math.min(1,max/Math.max(img.width,img.height)),w=Math.round(img.width*k),h=Math.round(img.height*k),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(type!=='image/png'){x.fillStyle='#fff';x.fillRect(0,0,w,h)}x.drawImage(img,0,0,w,h);URL.revokeObjectURL(u);res(c.toDataURL(type||'image/jpeg',q))}catch(e){rej(new Error(BADIMG))}};
  img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error(BADIMG))};img.src=u})}
-function need(){const e=S.ed;if(!e.program)return'اختاري المجال';if(!e.cls)return'اختاري فصلًا واحدًا على الأقل';if(!e.period)return'اختاري حصة واحدة على الأقل';if(!e.day)return'اختاري اليوم';return''}
+function need(){const e=S.ed;if(!e.program)return'اختاري المجال';if(!e.cls)return'اختاري فصلًا واحدًا على الأقل';if(!e.period)return'اختاري حصة واحدة على الأقل';return''}
 async function addPic(i,f){const e=S.ed;try{e.busy[i]=1;render();e.photos[i]=await shrink(f,900,.7)}catch(err){e.photos[i]='';toast(emsg(err))}e.busy[i]=0;render()}
 async function sendRec(mode){const e=S.ed,m=need();if(m)return toast(m);
  if(e.present==='')return toast('اكتبي عدد الحاضرات');if(+e.present>total())return toast('الحاضرات أكثر من عدد الطالبات ('+total()+')');
  const ph=e.photos.filter(Boolean);if(ph.length!==2)return toast('أرفقي شاهدين');if(e.busy.some(Boolean))return toast('انتظري حتى تجهز الصور');
  const sg=await askSig();if(!sg)return;const sv=S.rc==='coord'&&mode==='save';
- try{await run('rcSubmit',S.u,S.p,{program:e.program,textType:e.textType,cls:e.cls,day:e.day,period:e.period,present:e.present},ph,sg,sv?'save':'');
+ try{await run('rcSubmit',S.u,S.p,{program:e.program,textType:e.textType,cls:e.cls,period:e.period,present:e.present},ph,sg,sv?'save':'');
   toast(S.rc==='coord'?(sv?'تم التوقيع والحفظ ✓':(S.principalSign?'تم الإرسال للمديرة ✓':'تم الإرسال للتصدير ✓')):'تم الإرسال للمنسقة ✓');S.stack=[];await go('home',true)}catch(err){toast(emsg(err))}}
 
 /* ---------- صفحة «التقارير»: الشهر الهجري والمعلمة والطباعة ---------- */
@@ -568,7 +566,7 @@ document.addEventListener('change',async e=>{const t=e.target,E=S.ed;
  if(t.dataset&&t.dataset.logo){const f=t.files&&t.files[0];t.value='';if(!f)return;try{let d=await shrink(f,180,1,'image/png');if(d.length>44000)d=await shrink(f,180,.85,'image/jpeg');if(d.length>44000)d=await shrink(f,120,.8,'image/jpeg');S.F.logoSchool=d;render()}catch(er){toast(emsg(er))}return}
  if(t.type==='file'&&t.dataset.i!=null){const i=+t.dataset.i,f=t.files&&t.files[0];t.value='';if(f)addPic(i,f);return}
  if(applyField(t))return;
- const M={'f-program':'program','f-tt':'textType','f-day':'day'}[t.id];if(M&&E){E[M]=t.value;return}
+ const M={'f-program':'program','f-tt':'textType'}[t.id];if(M&&E){E[M]=t.value;return}
  if(t.id==='f-wk'){S.wk.w=+t.value;const W=weeks(),w=W[S.wk.w];S.wk.d=(S.today>=w.from&&S.today<=w.to)?S.today:'all';render();return}
  if(t.id==='f-month'){S.month=t.value;S.tf='';render();return}
  if(t.id==='f-tf'){S.tf=t.value;render();return}});
