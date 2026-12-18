@@ -201,7 +201,8 @@ async function enter(){try{Object.assign(S,await run('rcInit',S.u,S.p));setSaved
  catch(e){toast(emsg(e));setSaved(null);S.view='login';render()}}
 async function loadList(){S.L=await run('rcList',S.u,S.p,S.date);setMonth()}
 function setMonth(){const ks=[...new Set(S.L.list.map(o=>hkey(o.date)))].filter(Boolean).sort().reverse();S.months=ks;if(!ks.includes(S.month))S.month=ks[0]||''}
-const homeTab=()=>S.rc==='principal'?(S.principalSign?'pending':'sent'):'home';
+const isA=()=>S.rc==='admin'||!!S.adm;
+const homeTab=()=>S.rc==='principal'&&!S.adm?(S.principalSign?'pending':'sent'):'home';
 
 /* ---------- التنقل والرجوع (مثل زر الرجوع في الجوال) ---------- */
 const BACKV=['settings','accounts','school','calset','edit'];
@@ -224,7 +225,7 @@ async function go(tab,noPush){S.sure=null;S.ret=false;if(!noPush)push();S.cur=nu
 /* ---------- الحالات: المخزَّن كما هو، والمعروض بحسب من يرى ---------- */
 function stLabel(o){const s=o.status,r=S.rc;
  if(s===ST.S)return r==='coord'?'بانتظار توقيعك':(o.ret?'أُعيد للمنسقة':'أُرسل للمنسقة');
- if(s===ST.X)return r==='admin'?'بانتظار مراجعتك':'تم التوقيع من قبل المنسقة';
+ if(s===ST.X)return isA()?'بانتظار مراجعتك':'تم التوقيع من قبل المنسقة';
  if(s===ST.P)return r==='principal'?'بانتظار توقيعك':'بانتظار توقيع المديرة';
  if(s===ST.A)return 'تم التوقيع من قبل المديرة';
  return s}
@@ -235,6 +236,8 @@ function head0(sub){const sc=S.info||{};return`<header class="top noprint"><div 
 function head(){return`<header class="top noprint"><div class="in"><div class="brand"><div><h1>${esc(APPN)}</h1><p>${esc(S.name)} · ${esc(S.role)}</p></div><div class="bb">${S.stack.length?'<button class="back" data-a="back">← رجوع</button>':''}<button class="back" data-a="logout">خروج</button></div></div></div></header>`}
 function tabsFor(){
  if(S.rc==='teacher')return[['home','الرئيسية','home'],['reports','تقاريري','list'],['month','التقارير','print']];
+ if(S.rc==='coord'&&S.adm)return[['home','الرئيسية','pen'],['saved','المحفوظة','save']].concat(S.principalSign?[['signed','الموقّعة','ok']]:[['review','المراجعة','list']],[['all','كل التقارير','list'],['month','التقارير','print'],['settings','الإعدادات','set']]);
+ if(S.rc==='principal'&&S.adm)return[['home','الرئيسية','home']].concat(S.principalSign?[['pending','للتوقيع','pen'],['signed','الموقّعة','ok']]:[['review','المراجعة','pen']],[['sent','الصادرة','save'],['month','التقارير','print'],['settings','الإعدادات','set']]);
  if(S.rc==='coord')return[['home','الرئيسية','pen'],['saved','المحفوظة','save'],['sent','الصادرة','send'],['all','كل التقارير','list'],['month','التقارير','print']];
  if(S.rc==='admin'){const t=[['home','الرئيسية','home'],['review','المراجعة','pen']];if(S.principalSign)t.push(['atp','للمديرة','send'],['signed','الموقّعة','ok']);return t.concat([['sent','الصادرة','save'],['month','التقارير','print'],['settings','الإعدادات','set']])}
  return(S.principalSign?[['pending','بانتظار توقيعك','pen']]:[]).concat([['sent','الصادرة','send'],['month','التقارير','print']])}
@@ -255,9 +258,10 @@ function loginV(){const i=S.info||{};return head0('تسجيل الدخول')+`<d
 
 /* ---------- التهيئة (أول مرة، لمسؤولة التطبيق) ---------- */
 const newCal=()=>({s1:'',s2:'',end:'',hol:[]});
-function wizDefault(){return{code:'',adminEmail:'',school:'',directorate:'',region:'',logoSchool:'',admin:'',coordinator:'',principal:'',principalSign:false,
+function wizDefault(){return{code:'',adminEmail:'',school:'',directorate:'',region:'',logoSchool:'',admin:'',adminIs:'coord',coordinator:'',principal:'',principalSign:true,
  teachers:[{n:'',p:''},{n:'',p:''},{n:'',p:''}],classes:[{n:'',c:''}],periods:DEF.periods.slice(),days:DEF.days.slice(),programs:DEF.programs.slice(),textTypes:DEF.textTypes.slice(),cal:newCal(),cut:'18:00',purge:'sem'}}
 const fIn=(k,l,ph,x)=>`<label class="fl">${l}<input data-k="${k}" value="${esc(S.F[k]||'')}" placeholder="${esc(ph||'')}" ${x||''}></label>`;
+const fAdm=()=>`<div class="fl">من مسؤولة المنصة؟ <small>(تدير الإعدادات والحسابات والتصدير، بنفس حسابها ورمزها)</small></div><div class="chips">${[['coord','المنسقة'],['principal','المديرة'],['other','شخص آخر']].map(x=>`<button type="button" class="chip ${S.F.adminIs===x[0]?'on':''}" data-a="admis" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>${S.F.adminIs==='other'?fIn('admin','اسم مسؤولة المنصة'):''}`;
 const fTog=(k,l,sub)=>`<button type="button" class="tg ${S.F[k]?'on':''}" data-a="tog" data-k="${k}"><span>${l}${sub?`<small>${sub}</small>`:''}</span><i></i></button>`;
 const fList=(k,l,ph)=>`<div class="fl">${l}</div><div class="chips">${S.F[k].map((x,i)=>`<span class="dchip">${esc(x)}<button type="button" class="x" data-a="lrm" data-k="${k}" data-i="${i}" aria-label="حذف">×</button></span>`).join('')}</div><div class="lr"><input id="add-${k}" placeholder="${esc(ph)}"><button type="button" data-a="ladd" data-k="${k}" style="min-height:44px">إضافة</button></div>`;
 const fDays=()=>`<div class="fl">أيام الدراسة</div><div class="chips">${ALL_DAYS.map(d=>`<button type="button" class="chip ${S.F.days.includes(d)?'on':''}" data-a="day" data-d="${d}">${d}</button>`).join('')}</div>`;
@@ -281,21 +285,21 @@ function wizNav(back){return`<div class="act"><button data-a="wnext">${S.step===
 const PURGE={sem:'بعد انتهاء الفصل',['3m']:'بعد ٣ أشهر',never:'لا أحذف'};
 function wizV(){const F_=S.F,n=S.step;let b='';
  if(n===0)b=`<h2 class="center">أهلًا بك في ${esc(APPN)}</h2><p class="note center">نجهّز التطبيق لمدرستك في ${NSTEP} خطوات، وبعدها تبدأ المعلمات برفع التقارير.</p><label class="fl">رمز التهيئة<input class="codein" data-k="code" value="${esc(F_.code)}" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><div class="act"><button data-a="wnext">ابدأ</button></div>`;
- if(n===1)b=stepsBar(1)+'<h2>بيانات المدرسة</h2>'+fIn('school','اسم المدرسة','مثل: الابتدائية الأولى')+fIn('directorate','الإدارة التعليمية','مثل: إدارة تعليم منطقة حائل')+fIn('region','المنطقة أو المدينة','مثل: حائل')+fIn('adminEmail','بريد مسؤولة التطبيق','تصلها عليه تقارير الفصل تلقائيًا نهاية كل فصل','type="email" inputmode="email" dir="ltr"')+fLogo()+wizNav(0);
- if(n===2)b=stepsBar(2)+'<h2>القيادة والتوقيع</h2>'+fIn('admin','اسمك (مسؤولة التطبيق)')+fIn('coordinator','اسم منسقة البرنامج')+fIn('principal','اسم مديرة المدرسة')+fTog('principalSign','توقيع المديرة إلكترونيًا','إذا أطفأتيه: يكون توقيع المديرة يدويًا على الورقة بعد الطباعة')+wizNav(1);
+ if(n===1)b=stepsBar(1)+'<h2>بيانات المدرسة</h2>'+fIn('school','اسم المدرسة','مثل: الابتدائية الأولى')+fIn('directorate','الإدارة التعليمية','مثل: إدارة تعليم منطقة حائل')+fIn('region','المنطقة أو المدينة','مثل: حائل')+fIn('adminEmail','بريد مسؤولة المنصة','تصلها عليه تقارير الفصل تلقائيًا نهاية كل فصل','type="email" inputmode="email" dir="ltr"')+fLogo()+wizNav(0);
+ if(n===2)b=stepsBar(2)+'<h2>القيادة والتوقيع</h2>'+fIn('coordinator','اسم منسقة البرنامج')+fIn('principal','اسم مديرة المدرسة')+fAdm()+fTog('principalSign','توقيع المديرة إلكترونيًا','إذا أطفأتيه: يكون توقيع المديرة يدويًا على الورقة بعد الطباعة')+wizNav(1);
  if(n===3)b=stepsBar(3)+'<h2>المعلمات</h2><p class="note">اكتبي اسم كل معلمة في مستطيل. رقم الجوال اختياري، ويُستخدم لإرسال رمز الدخول فقط.</p>'+fTeachers()+wizNav(1);
- if(n===4)b=stepsBar(4)+'<h2>الفصول والحصص</h2>'+fClasses()+fList('periods','الحصص','اسم حصة')+fDays()+wizNav(1);
+ if(n===4)b=stepsBar(4)+'<h2>الفصول</h2>'+fClasses()+wizNav(1);
  if(n===5)b=stepsBar(5)+'<h2>المجالات وأنواع النصوص</h2>'+fList('programs','المجالات','اسم مجال')+fList('textTypes','أنواع النصوص (اختياري)','نوع نص')+wizNav(1);
  if(n===6)b=stepsBar(6)+'<h2>التقويم والخيارات</h2>'+fCal()+fOpts()+wizNav(1);
  if(n===7){const t=F_.teachers.filter(x=>x.n.trim()),c=F_.classes.filter(x=>x.n.trim());
-  b=stepsBar(7)+'<h2>مراجعة وإنهاء</h2>'+[['المدرسة',F_.school],['الإدارة',F_.directorate||'—'],['مسؤولة التطبيق',F_.admin],['المنسقة',F_.coordinator],['المديرة',F_.principal||'—'],['توقيع المديرة',F_.principalSign?'إلكتروني':'يدوي'],['المعلمات',t.length],['الفصول',c.length+' · '+c.reduce((a,x)=>a+(+x.c||0),0)+' طالبة'],['الحصص',F_.periods.length],['الأيام',F_.days.join('، ')],['المجالات',F_.programs.join('، ')],['بداية الفصل الأول',F_.cal.s1?hd(F_.cal.s1):'لم تُضبط'],['الإجازات',F_.cal.hol.filter(h=>h.f).length],['الحفظ التلقائي',F_.cut],['حذف الصور',PURGE[F_.purge]||'']].map(r=>`<div class="kv"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('')+wizNav(1)}
+  b=stepsBar(7)+'<h2>مراجعة وإنهاء</h2>'+[['المدرسة',F_.school],['الإدارة',F_.directorate||'—'],['مسؤولة المنصة',F_.adminIs==='coord'?'المنسقة ('+F_.coordinator+')':F_.adminIs==='principal'?'المديرة ('+F_.principal+')':F_.admin],['المنسقة',F_.coordinator],['المديرة',F_.principal||'—'],['توقيع المديرة',F_.principalSign?'إلكتروني':'يدوي'],['المعلمات',t.length],['الفصول',c.length+' · '+c.reduce((a,x)=>a+(+x.c||0),0)+' طالبة'],['المجالات',F_.programs.join('، ')],['بداية الفصل الأول',F_.cal.s1?hd(F_.cal.s1):'لم تُضبط'],['الإجازات',F_.cal.hol.filter(h=>h.f).length],['الحفظ التلقائي',F_.cut],['حذف الصور',PURGE[F_.purge]||'']].map(r=>`<div class="kv"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('')+wizNav(1)}
  return head0('تهيئة التطبيق')+`<div class="wrap" style="max-width:560px">${b}</div>`}
 function wizCheck(){const F_=S.F,n=S.step,t=v=>String(v||'').trim();
  if(n===0&&!/^\d{6}$/.test(t(F_.code)))return'اكتبي رمز التهيئة (٦ أرقام)';
  if(n===1&&!t(F_.school))return'اكتبي اسم المدرسة';
- if(n===2){if(!t(F_.admin))return'اكتبي اسمك';if(!t(F_.coordinator))return'اكتبي اسم المنسقة';if(F_.principalSign&&!t(F_.principal))return'توقيع المديرة الإلكتروني يحتاج اسم المديرة';
-  const a=[F_.admin,F_.coordinator,F_.principal].map(t).filter(Boolean);if(new Set(a).size<a.length)return'الأسماء الثلاثة يجب أن تكون مختلفة'}
- if(n===4){const c=F_.classes.filter(x=>t(x.n));if(!c.length)return'أضيفي فصلًا واحدًا على الأقل';const bad=c.find(x=>!(+x.c>=1&&+x.c<=200));if(bad)return'اكتبي عدد الطالبات في «'+bad.n+'»';if(!F_.periods.length)return'أضيفي حصة';if(!F_.days.length)return'اختاري يوم دراسة'}
+ if(n===2){if(F_.adminIs==='other'&&!t(F_.admin))return'اكتبي اسم مسؤولة المنصة';if(F_.adminIs==='principal'&&!t(F_.principal))return'اكتبي اسم المديرة';if(!t(F_.coordinator))return'اكتبي اسم المنسقة';if(F_.principalSign&&!t(F_.principal))return'توقيع المديرة الإلكتروني يحتاج اسم المديرة';
+  const a=[F_.adminIs==='other'?F_.admin:'',F_.coordinator,F_.principal].map(t).filter(Boolean);if(new Set(a).size<a.length)return'الأسماء يجب أن تكون مختلفة. إذا كانت مسؤولة المنصة هي المنسقة أو المديرة فاختاريها من الأزرار'}
+ if(n===4){const c=F_.classes.filter(x=>t(x.n));if(!c.length)return'أضيفي فصلًا واحدًا على الأقل';const bad=c.find(x=>!(+x.c>=1&&+x.c<=200));if(bad)return'اكتبي عدد الطالبات في «'+bad.n+'»'}
  if(n===5&&!F_.programs.length)return'أضيفي مجالًا';
  if(n===6)return calCheck(F_);
  return''}
@@ -307,19 +311,19 @@ function setPayload(F_){return{adminEmail:F_.adminEmail,school:F_.school,directo
 async function wizNext(){const m=wizCheck();if(m)return toast(m);
  if(S.step===0){try{await run('setupVerify',S.F.code.trim())}catch(e){return toast(emsg(e))}}
  if(S.step<NSTEP){S.step++;render();scrollTo(0,0);return}
- const F_=S.F;const d=Object.assign(setPayload(F_),{admin:F_.admin,coordinator:F_.coordinator,principal:F_.principal,teachers:F_.teachers.filter(x=>x.n.trim())});
+ const F_=S.F;const d=Object.assign(setPayload(F_),{admin:F_.adminIs==='other'?F_.admin:'',adminIs:F_.adminIs,coordinator:F_.coordinator,principal:F_.principal,teachers:F_.teachers.filter(x=>x.n.trim())});
  try{const r=await run('setupSave',F_.code.trim(),d);S.done=r;S.info.school=F_.school;S.info.logoSchool=F_.logoSchool;S.view='wizdone';S.showCodes={};render();scrollTo(0,0)}catch(e){toast(emsg(e))}}
 function waLink(a,school){let ph=String(a.p||'').replace(/\D/g,'');if(ph.indexOf('05')===0)ph='966'+ph.slice(1);else if(ph.length===9&&ph[0]==='5')ph='966'+ph;else if(ph.indexOf('00')===0)ph=ph.slice(2);
  const first=String(a.n).split(' ')[0];const t=`أهلًا ${first}،\nهذا رابط ${APPN}${school?' في '+school:''}:\n${APPURL}\n\nاسم المستخدم: ${a.u}\nرمز الدخول: ${a.c}\n\nافتحي الرابط من الجوال وأضيفيه إلى الشاشة الرئيسية.`;
  return'https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(t)}
 function accRow(a,i,mode){const show=S.showCodes&&S.showCodes[a.u],open=S.accOpen===a.u&&mode==='mng',fixed=a.r==='مسؤولة التطبيق';
- return`<div class="acc"><div class="t"><div><div class="nm">${esc(a.n)}</div><div class="sub">اسم المستخدم: ${esc(a.u)}${a.p?' · '+esc(a.p):''}</div></div><span class="b ${a.a===false?'mute':'done'}">${a.a===false?'موقوف':esc(a.r)}</span></div>
+ return`<div class="acc"><div class="t"><div><div class="nm">${esc(a.n)}</div><div class="sub">اسم المستخدم: ${esc(a.u)}${a.p?' · '+esc(a.p):''}</div></div><span class="b ${a.a===false?'mute':'done'}">${a.a===false?'موقوف':esc(a.r)+(a.m&&a.r!=='مسؤولة التطبيق'?' · مسؤولة المنصة':'')}</span></div>
  <div class="h"><span class="cd">${show?esc(a.c):'••••••'}</span><div style="display:flex;gap:6px"><button class="ib" data-a="eye" data-u="${esc(a.u)}" aria-label="إظهار الرمز">${IC.eye}</button>${fixed?'':`<button class="ib wa" data-a="wa" data-i="${i}" aria-label="إرسال بالواتساب">${IC.wa}</button>`}${mode==='mng'?`<button class="ib" data-a="accopen" data-u="${esc(a.u)}" aria-label="تعديل">${IC.ed}</button>`:''}</div></div>
  ${open?`<div class="ed"><label class="fl">الاسم<input id="ae-n" value="${esc(a.n)}"></label><label class="fl">رقم الجوال (اختياري)<input id="ae-p" value="${esc(a.p)}" inputmode="tel"></label><div class="row"><button data-a="accsave" data-u="${esc(a.u)}">حفظ</button><button class="ghost" data-a="accreset" data-u="${esc(a.u)}">رمز جديد</button></div>${a.r==='معلمة'||a.r==='مديرة'?`<div class="row"><button class="ghost" data-a="acctog" data-u="${esc(a.u)}" data-v="${a.a===false?1:0}">${a.a===false?'تفعيل الحساب':'إيقاف الحساب'}</button><button class="danger" data-a="accdel" data-u="${esc(a.u)}">${S.sure==='del:'+a.u?'تأكيد الحذف':'حذف'}</button></div>`:''}</div>`:''}</div>`}
 function wizDoneV(){const A=S.done.accounts;S.accs=A;
  return head0('تم تجهيز التطبيق')+`<div class="wrap" style="max-width:560px"><h2 class="center">تم تجهيز التطبيق ✓</h2>
- <div class="card"><b>حسابك أنتِ (مسؤولة التطبيق)</b><div class="kv" style="margin-top:6px"><span>اسم المستخدم</span><span>${esc(S.done.me.u)}</span></div><div class="kv"><span>رمز الدخول</span><b style="color:var(--p);letter-spacing:2px">${esc(S.done.me.c)}</b></div><p class="note">احفظي رمزك. ويمكنك الاطلاع على كل الرموز لاحقًا من «الإعدادات ← حسابات الدخول».</p></div>
- <h3>أرسلي لكل واحدة رمزها</h3><p class="note">زر الواتساب يفتح رسالة جاهزة لكل واحدة على حدة.</p><div class="list">${A.map((a,i)=>a.r==='مسؤولة التطبيق'?'':accRow(a,i,'view')).join('')}</div>
+ <div class="card"><b>حسابك أنتِ (مسؤولة المنصة)</b><div class="kv" style="margin-top:6px"><span>اسم المستخدم</span><span>${esc(S.done.me.u)}</span></div><div class="kv"><span>رمز الدخول</span><b style="color:var(--p);letter-spacing:2px">${esc(S.done.me.c)}</b></div><p class="note">احفظي رمزك. ويمكنك الاطلاع على كل الرموز لاحقًا من «الإعدادات ← حسابات الدخول».</p></div>
+ <h3>أرسلي لكل واحدة رمزها</h3><p class="note">زر الواتساب يفتح رسالة جاهزة لكل واحدة على حدة.</p><div class="list">${A.map((a,i)=>a.u===S.done.me.u?'':accRow(a,i,'view')).join('')}</div>
  <div class="act"><button data-a="enter">دخول إلى التطبيق</button></div></div>`}
 
 /* ---------- اختيار الأسبوع (هجري) من التقويم الذي تضبطه كل مدرسة ---------- */
@@ -367,12 +371,13 @@ function board(){const B=S.L.board;if(!B)return'';if(!B.length)return'<p class="
 function boardList(){const B=S.L.board;if(!B||!B.length)return'';return`<h3>حالة المعلمات اليوم</h3><div class="list">${B.map(b=>`<div class="brow"><b>${esc(b.n)}</b>${b.sent?`<span class="b ok">أرسلت${b.sent>1?' ('+b.sent+')':''}</span>`:'<span class="b mute">لم ترسل بعد</span>'}</div>`).join('')}</div>`}
 function homeV(){const td=S.L.list.filter(o=>o.date===S.today);
  let h=`<div class="wrap"><div class="card2"><div class="dsm">اليوم</div><div class="dbig">${esc(wd(S.today))} ${esc(hd(S.today))}</div></div>`;
- if(S.rc==='admin'&&!S.calSet)h+=`<div class="alert">لم يُضبط التقويم الدراسي بعد، فتُحسب الأسابيع من أول تقرير. اضبطيه من «الإعدادات».</div><div class="act"><button class="ghost" data-a="calset">ضبط التقويم الدراسي</button></div>`;
+ if(isA()&&!S.calSet)h+=`<div class="alert">لم يُضبط التقويم الدراسي بعد، فتُحسب الأسابيع من أول تقرير. اضبطيه من «الإعدادات».</div><div class="act"><button class="ghost" data-a="calset">ضبط التقويم الدراسي</button></div>`;
  if(S.rc==='teacher'||S.rc==='coord')h+=`<div class="act"><button data-a="tab" data-t="edit">تقرير جديد</button></div>`;
  if(S.rc==='coord'){const p=by(ST.S);h+=`<h3>بانتظار توقيعك (${p.length})</h3>`+(p.length?`<div class="list">${p.map(card).join('')}</div>`:'<p class="note">لا توجد تقارير بانتظار توقيعك.</p>')}
- if(S.rc==='admin'){const r=by(ST.X),a=by(ST.A);if(r.length)h+=`<div class="alert">${r.length} من التقارير بانتظار مراجعتك</div>`;if(a.length&&S.principalSign)h+=`<div class="alert">${a.length} من التقارير وقّعتها المديرة وتنتظر التصدير</div>`}
+ if(S.rc==='principal'&&S.adm&&S.principalSign){const p=by(ST.P);h+=`<h3>بانتظار توقيعك (${p.length})</h3>`+(p.length?`<div class="list">${p.map(card).join('')}</div>`:'<p class="note">لا توجد تقارير بانتظار توقيعك.</p>')}
+ if(isA()){const r=by(ST.X),a=by(ST.A);if(r.length)h+=`<div class="alert">${r.length} من التقارير بانتظار مراجعتك</div>`;if(a.length&&S.principalSign)h+=`<div class="alert">${a.length} من التقارير وقّعتها المديرة وتنتظر التصدير</div>`}
  h+=`<h3>تقارير اليوم (${td.length})</h3>`+(td.length?`<div class="list">${td.map(card).join('')}</div>`:'<p class="note">لا توجد تقارير اليوم.</p>');
- if(S.rc==='coord'||S.rc==='admin')h+=board()+boardList();
+ if(S.rc==='coord'||isA())h+=board()+boardList();
  return h+'</div>'}
 
 /* ---------- نموذج التقرير ---------- */
@@ -398,7 +403,7 @@ function editV(){const e=S.ed,a=attVals(),C=S.rc==='coord';
  <div class="st"><small>الغائبات</small><b id="a-a">${a.a}</b></div><div class="st"><small>نسبة الحضور</small><b id="a-p">${a.pc}</b></div></div>
  <div class="sbar">الشواهد (شاهدان)</div><div class="pics">${[0,1].map(pic).join('')}</div>
  <p class="note">للحفاظ على الخصوصية: صوّري الورقة أو العمل، ويُفضَّل ألّا يظهر وجه الطالبة.</p>
- <div class="act"><button data-a="send">${C?'توقيع وإرسال للتصدير':'توقيع وإرسال للمنسقة'}</button>${C?'<button class="ghost" data-a="sendsave">توقيع وحفظ بدون إرسال للتصدير</button>':''}</div></div>`}
+ <div class="act"><button data-a="send">${C?(S.principalSign?'توقيع وإرسال للمديرة':'توقيع وإرسال للتصدير'):'توقيع وإرسال للمنسقة'}</button>${C?'<button class="ghost" data-a="sendsave">توقيع وحفظ بدون إرسال</button>':''}</div></div>`}
 function updAtt(){const a=attVals();$('#a-t').textContent=a.t;$('#a-a').textContent=a.a;$('#a-p').textContent=a.pc}
 const BADIMG='الصورة غير مقبولة، يرجى اختيار صورة أخرى';
 function shrink(f,max,q,type){return new Promise((res,rej)=>{if(f.type&&!/^image\//.test(f.type))return rej(new Error(BADIMG));const img=new Image(),u=URL.createObjectURL(f);
@@ -411,7 +416,7 @@ async function sendRec(mode){const e=S.ed,m=need();if(m)return toast(m);
  const ph=e.photos.filter(Boolean);if(ph.length!==2)return toast('أرفقي شاهدين');if(e.busy.some(Boolean))return toast('انتظري حتى تجهز الصور');
  const sg=await askSig();if(!sg)return;const sv=S.rc==='coord'&&mode==='save';
  try{await run('rcSubmit',S.u,S.p,{program:e.program,textType:e.textType,cls:e.cls,day:e.day,period:e.period,present:e.present},ph,sg,sv?'save':'');
-  toast(S.rc==='coord'?(sv?'تم التوقيع والحفظ ✓':'تم الإرسال للتصدير ✓'):'تم الإرسال للمنسقة ✓');S.stack=[];await go('home',true)}catch(err){toast(emsg(err))}}
+  toast(S.rc==='coord'?(sv?'تم التوقيع والحفظ ✓':(S.principalSign?'تم الإرسال للمديرة ✓':'تم الإرسال للتصدير ✓')):'تم الإرسال للمنسقة ✓');S.stack=[];await go('home',true)}catch(err){toast(emsg(err))}}
 
 /* ---------- صفحة «التقارير»: الشهر الهجري والمعلمة والطباعة ---------- */
 function monthRows(){return S.L.list.filter(o=>hkey(o.date)===S.month&&(!S.tf||o.teacher===S.tf)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
@@ -432,12 +437,12 @@ async function openRec(id,noPush){if(!noPush)push();S.view='view';S.cur=null;S.p
  catch(e){toast(emsg(e));goBack()}}
 function viewV(){const o=S.cur;if(!o)return'<div class="wrap"><p class="note">جاري التحميل…</p></div>';
  const b=(a,t,c='')=>`<button class="${c}" data-a="${a}">${t}</button>`;let h='';
- if(S.rc==='coord'&&o.status===ST.S)h+=b('csign','توقيع وإرسال للتصدير')+b('csave','توقيع وحفظ بدون إرسال للتصدير','ghost');
- if(S.rc==='coord'&&o.status===ST.V)h+=o.sigC?b('export','إرجاع للتصدير (استثناء)'):b('csign','توقيع وإرسال للتصدير')+b('csave','توقيع وحفظ','ghost');
- if(S.rc==='admin'&&o.status===ST.X)h+=(S.principalSign?b('sendp','إرسال للمديرة للتوقيع'):b('done','تم التصدير'))+b('retopen','إرجاع للمنسقة','ghost');
+ if(S.rc==='coord'&&o.status===ST.S)h+=b('csign',S.principalSign?'توقيع وإرسال للمديرة':'توقيع وإرسال للتصدير')+b('csave','توقيع وحفظ بدون إرسال','ghost');
+ if(S.rc==='coord'&&o.status===ST.V)h+=o.sigC?b('export',S.principalSign?'إرجاع للمديرة (استثناء)':'إرجاع للتصدير (استثناء)'):b('csign',S.principalSign?'توقيع وإرسال للمديرة':'توقيع وإرسال للتصدير')+b('csave','توقيع وحفظ','ghost');
+ if(isA()&&o.status===ST.X)h+=(S.principalSign?b('sendp','إرسال للمديرة للتوقيع'):b('done','تم التصدير'))+b('retopen','إرجاع للمنسقة','ghost');
  if(S.rc==='principal'&&o.status===ST.P)h+=b('psign','توقيع');
- if(S.rc==='admin'&&(o.status===ST.A||(!S.principalSign&&o.status===ST.P)))h+=b('done','تم التصدير');
- if(S.rc==='admin')h+=b('del',S.sure==='del'?'تأكيد حذف التقرير':'حذف','ghost');
+ if(isA()&&(o.status===ST.A||(!S.principalSign&&o.status===ST.P)))h+=b('done','تم التصدير');
+ if(isA())h+=b('del',S.sure==='del'?'تأكيد حذف التقرير':'حذف','ghost');
  h+=b('print','طباعة / حفظ PDF','gold');
  const rt=S.ret?`<div class="card2" style="margin-top:10px"><b>سبب الإرجاع (تراه المعلمة)</b><textarea class="ta" id="f-ret" maxlength="200" placeholder="مثال: الصورة غير واضحة، يرجى المراجعة"></textarea><div class="row"><button data-a="retsend">إرجاع للمنسقة</button><button class="ghost" data-a="retopen">إلغاء</button></div></div>`:'';
  return`<div class="wrap noprint"><span class="b ${stCls(o)}">${esc(stLabel(o))}</span>${o.ret&&o.status===ST.S?`<p class="note" style="color:var(--bad);font-weight:700">سبب الإرجاع: ${esc(o.ret)}</p>`:''}<div class="row">${h}</div>${rt}</div><div class="docwrap">${rcDoc(o,S.pics)}</div>`}
@@ -465,7 +470,7 @@ async function loadSet(){const g=await run('setGet',S.u,S.p);S.F=Object.assign(g
 async function openSchool(){try{await loadSet();push();S.view='school';S.tab='settings';render();scrollTo(0,0)}catch(e){toast(emsg(e))}}
 async function openCal(){try{await loadSet();push();S.view='calset';S.tab='settings';render();scrollTo(0,0)}catch(e){toast(emsg(e))}}
 function schoolV(){return`<div class="wrap" style="max-width:560px"><h2>بيانات المدرسة</h2>
- ${fIn('school','اسم المدرسة')}${fIn('directorate','الإدارة التعليمية')}${fIn('region','المنطقة أو المدينة')}${fIn('adminEmail','بريد مسؤولة التطبيق','تصلها عليه تقارير الفصل تلقائيًا نهاية كل فصل','type="email" inputmode="email" dir="ltr"')}${fLogo()}
+ ${fIn('school','اسم المدرسة')}${fIn('directorate','الإدارة التعليمية')}${fIn('region','المنطقة أو المدينة')}${fIn('adminEmail','بريد مسؤولة المنصة','تصلها عليه تقارير الفصل تلقائيًا نهاية كل فصل','type="email" inputmode="email" dir="ltr"')}${fLogo()}
  ${fTog('principalSign','توقيع المديرة إلكترونيًا','يحتاج حسابًا للمديرة. إذا أطفأتيه: يكون التوقيع يدويًا بعد الطباعة')}
  <div class="sbar">الفصول والحصص</div>${fClasses()}${fList('periods','الحصص','اسم حصة')}${fDays()}
  <div class="sbar">المجالات</div>${fList('programs','المجالات','اسم مجال')}${fList('textTypes','أنواع النصوص (اختياري)','نوع نص')}
@@ -504,6 +509,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  case'wnext':wizNext();break;
  case'wback':if(S.step>1){S.step--;render();scrollTo(0,0)}break;
  case'tog':F_[b.dataset.k]=!F_[b.dataset.k];render();break;
+ case'admis':F_.adminIs=b.dataset.v;render();break;
  case'lrm':F_[b.dataset.k].splice(+b.dataset.i,1);render();break;
  case'ladd':{const k=b.dataset.k,i=$('#add-'+k),v=i.value.replace(/\s+/g,' ').trim();if(!v)return toast('اكتبي القيمة أولًا');if(F_[k].includes(v))return toast('القيمة موجودة من قبل');F_[k].push(v);render();$('#add-'+k).focus();break}
  case'day':{const d=b.dataset.d,i=F_.days.indexOf(d);if(i<0)F_.days.push(d);else F_.days.splice(i,1);F_.days=ALL_DAYS.filter(x=>F_.days.includes(x));b.classList.toggle('on');break}
@@ -537,7 +543,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  case'sendsave':sendRec('save');break;
  case'wkd':S.wk.d=b.dataset.d;render();break;
  case'wkto':S.wk.w=wkIdx(S.today);S.wk.d=S.today;render();break;
- case'csign':{const sg=await askSig();if(sg)act(()=>run('rcCoordSign',S.u,S.p,S.cur.id,sg),'تم التوقيع والإرسال للتصدير ✓');break}
+ case'csign':{const sg=await askSig();if(sg)act(()=>run('rcCoordSign',S.u,S.p,S.cur.id,sg),(S.principalSign?'تم التوقيع والإرسال للمديرة ✓':'تم التوقيع والإرسال للتصدير ✓'));break}
  case'csave':{const sg=await askSig();if(sg)act(()=>run('rcCoordSign',S.u,S.p,S.cur.id,sg,'save'),'تم التوقيع والحفظ ✓');break}
  case'psign':{const sg=await askSig();if(sg)act(()=>run('rcPrincipalSign',S.u,S.p,S.cur.id,sg),'تم التوقيع ✓ وعاد التقرير إلى مسؤولة التطبيق');break}
  case'sendp':act(()=>run('rcSendPrincipal',S.u,S.p,S.cur.id),'أُرسل إلى المديرة للتوقيع ✓');break;
