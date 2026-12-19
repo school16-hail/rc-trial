@@ -1,5 +1,5 @@
 /* يحفظ واجهة التطبيق على الجوال، ويجلب أحدث نسخة كلما توفر الإنترنت */
-const C = 'rcp-v9';
+const C = 'rcp-v10';
 const FILES = ['./', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 /* يحذف نسخه القديمة فقط (rcp-) ولا يلمس ذاكرة أي تطبيق آخر على النطاق نفسه */
