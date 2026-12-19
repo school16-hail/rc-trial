@@ -47,31 +47,34 @@ async function run(fn,...a){if(!window.API_URL||String(API_URL).indexOf('https:/
  if(!j.ok)throw new Error(j.error);return j.data}
 const base=()=>location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+'index.html';
 const link=c=>base()+'?s='+c;
-function msg(o){return `السلام عليكم ورحمة الله وبركاته\nرابط منصة الفهم القرائي لمدرسة ${o.name}:\n${link(o.code)}\n\nرمز الإعداد (يُستخدم مرة واحدة عند أول دخول): ${o.setup}`}
+function msg(o){return `السلام عليكم ورحمة الله وبركاته\nشكرًا لاشتراككم في منصة الفهم القرائي${o.name?' لمدرسة '+o.name:''}.\n\nرابط المنصة:\n${link(o.code)}\n\nرمز الإعداد (يُستخدم مرة واحدة عند أول دخول): ${o.setup}\n\nعند أول دخول تُدخلين بيانات المدرسة (الاسم والبريد والمعلمات والفصول) وتستلمين حسابات الدخول. وأي استفسار نحن بخدمتك.`}
+const waUrl=o=>'https://wa.me/'+(o.phone||'')+'?text='+encodeURIComponent(msg(o));
 function loginV(){$('#out').style.display='none';$('#v').innerHTML=`<div class="card"><h2>الدخول</h2><label>كلمة سر المالكة<input id="pw" type="password" autocomplete="current-password"></label><div class="row"><button data-a="login" style="flex:1">دخول</button></div></div>`}
 function stat(o){return !o.active?(o.status!=='فعّالة'?'<span class="b no">موقوفة</span>':'<span class="b no">منتهي الاشتراك</span>'):'<span class="b ok">فعّالة</span>'}
 function listV(){$('#out').style.display='';
- $('#v').innerHTML=`<div class="card"><h2>إضافة مدرسة</h2><label>اسم المدرسة<input id="an"></label><label>بريد مسؤولة التطبيق (اختياري)<input id="ae" type="email" dir="ltr" inputmode="email"></label><label>تاريخ انتهاء الاشتراك (اختياري)<input id="ax" type="date"></label><div class="row"><button class="gold" data-a="add" style="flex:1">إضافة وإنشاء الرابط</button></div></div>
- <h2>المدارس (${L.length})</h2>${L.length?L.map(o=>`<div class="card"><div class="sc"><b>${esc(o.name)}</b>${stat(o)}</div>
+ $('#v').innerHTML=`<div class="card"><h2>اشتراك جديد</h2><label>رقم جوال العميلة (الواتساب)<input id="ap" type="tel" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx"></label><label>تاريخ انتهاء الاشتراك (اختياري)<input id="ax" type="date"></label><div class="row"><button class="gold" data-a="add" style="flex:1">إنشاء وإرسال بالواتساب</button></div><div class="note">العميلة تدخل اسم المدرسة والبريد بنفسها في التهيئة.</div></div>
+ <h2>المدارس (${L.length})</h2>${L.length?L.map(o=>`<div class="card"><div class="sc"><b>${esc(o.name||'بانتظار التهيئة')}</b>${stat(o)}</div>
+ ${o.phone?`<div class="note" dir="ltr" style="text-align:right">+${esc(o.phone)}</div>`:''}
  <div class="note">${o.expiry?'ينتهي الاشتراك: '+esc(o.expiry):'بلا تاريخ انتهاء'} · أُضيفت ${esc(String(o.added).slice(0,10))}</div>
  ${o.setup?`<div class="note">رمز الإعداد (قبل التهيئة): <b>${esc(o.setup)}</b></div>`:''}
- <div class="row"><button data-a="wa" data-c="${esc(o.code)}">إرسال الرابط بالواتساب</button><button class="ghost" data-a="copy" data-c="${esc(o.code)}">نسخ الرابط</button>
+ <div class="row"><button data-a="wa" data-c="${esc(o.code)}">إرسال بالواتساب</button><button class="ghost" data-a="copy" data-c="${esc(o.code)}">نسخ الرابط</button>
  <button class="ghost" data-a="more" data-c="${esc(o.code)}">${open===o.code?'إخفاء':'إدارة'}</button></div>
  ${open===o.code?`<div style="margin-top:8px"><div class="ltr">${esc(link(o.code))}</div>
+ <label>جوال العميلة<input id="p-${esc(o.code)}" type="tel" dir="ltr" inputmode="tel" value="${esc(o.phone)}"></label>
  <label>بريد التقارير<input id="e-${esc(o.code)}" type="email" dir="ltr" value="${esc(o.email)}"></label>
  <label>تاريخ انتهاء الاشتراك<input id="x-${esc(o.code)}" type="date" value="${esc(o.expiry)}"></label>
- <div class="row"><button data-a="save" data-c="${esc(o.code)}">حفظ البريد والتاريخ</button>
+ <div class="row"><button data-a="save" data-c="${esc(o.code)}">حفظ</button>
  ${o.status==='فعّالة'?`<button class="bad" data-a="stop" data-c="${esc(o.code)}">إيقاف المدرسة</button>`:`<button class="gold" data-a="start" data-c="${esc(o.code)}">إعادة التفعيل</button>`}
  <button class="ghost" data-a="mail" data-c="${esc(o.code)}">إرسال رسالة اختبار للبريد</button></div></div>`:''}</div>`).join(''):'<p class="note">لا توجد مدارس بعد.</p>'}`}
 async function load(){try{L=await run('ownList');listV()}catch(e){toast(e.message);PW='';try{localStorage.removeItem('rcown')}catch(x){}loginV()}}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,c=b.dataset.c,o=L.find(x=>x.code===c);
  try{switch(a){
  case'login':PW=$('#pw').value;await load();if(PW)try{localStorage.setItem('rcown',PW)}catch(x){}break;
- case'add':{b.disabled=true;try{const r=await run('ownAdd',{name:$('#an').value,email:$('#ae').value,expiry:$('#ax').value});L=await run('ownList');open=r.code;listV();toast('أُضيفت المدرسة ✓ أرسلي الرابط من الزر');}finally{b.disabled=false}break}
- case'wa':window.open('https://wa.me/?text='+encodeURIComponent(msg(o)),'_blank');break;
+ case'add':{b.disabled=true;try{const r=await run('ownAdd',{phone:$('#ap').value,expiry:$('#ax').value});L=await run('ownList');listV();const n=L.find(x=>x.code===r.code);toast('تم الإنشاء ✓ جارٍ فتح الواتساب');if(n)location.href=waUrl(n);}finally{b.disabled=false}break}
+ case'wa':window.open(waUrl(o),'_blank');break;
  case'copy':try{await navigator.clipboard.writeText(msg(o));toast('تم النسخ')}catch(x){toast('تعذّر النسخ')}break;
  case'more':open=open===c?null:c;listV();break;
- case'save':L=await run('ownSet',c,{email:$('#e-'+c).value.trim(),expiry:$('#x-'+c).value});listV();toast('تم الحفظ ✓');break;
+ case'save':L=await run('ownSet',c,{phone:$('#p-'+c).value.trim(),email:$('#e-'+c).value.trim(),expiry:$('#x-'+c).value});listV();toast('تم الحفظ ✓');break;
  case'stop':L=await run('ownSet',c,{status:'موقوفة'});listV();toast('أُوقفت المدرسة');break;
  case'start':L=await run('ownSet',c,{status:'فعّالة'});listV();toast('أُعيد التفعيل ✓');break;
  case'mail':{const r=await run('ownMail',c);toast('أُرسلت رسالة الاختبار إلى '+r.to)}break;
